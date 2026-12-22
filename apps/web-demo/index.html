@@ -1,86 +1,78 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SATIM Pay — نموذج أولي مفتوح المصدر</title>
+<title>SATIM Pay — نموذج أولي</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#07130d;color:#eef7f1}
-.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}
-.badge{display:inline-block;background:#3a2f08;color:#f4d67a;border:1px solid #8a6d1c;padding:6px 12px;border-radius:999px;font-size:13px}
-h1{font-size:44px;margin:14px 0 6px}.sub{color:#b9d6c3;max-width:760px;line-height:1.9}
-.grid{display:grid;grid-template-columns:380px 1fr;gap:26px;margin-top:26px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.phone{background:#0b1d13;border:1px solid #1e4630;border-radius:36px;padding:22px;box-shadow:0 24px 70px #0008}
-.balance{font-size:34px;font-weight:800}.muted{color:#9fc3ab}
-.card{border-radius:20px;padding:18px;margin:12px 0;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#0a7a44,#063d24)}
-.card.gold{background:linear-gradient(135deg,#8a6d1c,#3a2f08)}.card.dark{background:linear-gradient(135deg,#24352b,#0d1711)}
-.card.active{border-color:#f4d67a}.card b{font-size:18px}.num{letter-spacing:2px;margin-top:18px}
-button{background:#0a7a44;color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;cursor:pointer;font-size:16px}
-button.secondary{background:#173526}button:disabled{opacity:.5}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.panel{background:#0b1d13;border:1px solid #1e4630;border-radius:24px;padding:22px;margin-bottom:18px}
-.panel h2{margin-top:0}li{line-height:2}input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #2b5a3d;background:#07130d;color:#fff;margin:6px 0 12px}
-.status{background:#102a1b;border-radius:14px;padding:14px;line-height:1.8;min-height:56px}
-.tx{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #1e4630}
-.qr{width:150px;height:150px;background:#fff;padding:10px;border-radius:16px;display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
-.qr i{background:#fff}.qr i.on{background:#07130d}
-a{color:#f4d67a}.small{font-size:13px;color:#9fc3ab;line-height:1.9}
-</style></head><body><div class="wrap">
-<span class="badge">نموذج أولي مفتوح المصدر — ليس منتجاً رسمياً من SATIM ولا ينفذ مدفوعات حقيقية</span>
-<h1>SATIM Pay</h1>
-<p class="sub">محفظة جزائرية موحّدة على غرار تجربة مدى Pay: كل حساباتك الفردية وحسابات شركتك، بطاقات CIB والذهبية والدولية بتوكن من المُصدر، ودفع NFC وQR وأونلاين — بعد اتفاقيات رسمية مع البنوك وبريد الجزائر وGIE Monétique وSATIM.</p>
-
-<div class="grid">
-<section class="phone">
-  <div class="muted">الرصيد الإجمالي التجريبي</div><div class="balance">1,334,500 دج</div>
-  <div class="muted">فردي + شركة · آخر تحديث: الآن (بيانات وهمية)</div>
-  <div id="cards"></div>
-  <div class="actions">
-    <button id="nfcBtn">📲 ادفع بـ NFC</button>
-    <button class="secondary" id="qrBtn">▦ ادفع بـ QR</button>
-    <button class="secondary" id="transferBtn">تحويل فوري</button>
-    <button class="secondary" id="billBtn">فواتير وخدمات</button>
-  </div>
-  <p class="status" id="status">اختر بطاقة ثم ادفع بـ NFC لمحاكاة التجربة.</p>
-  <div id="qrBox" hidden><div class="qr" id="qr"></div><p class="small">QR تجريبي — الإنتاج عبر Switch Mobile بموافقة البنك/البريد.</p></div>
-</section>
-
-<div>
-  <section class="panel"><h2>ربط حساب جديد</h2>
-    <label>المؤسسة</label><select id="inst"><option>بريد الجزائر — CCP / الذهبية</option><option>BNA</option><option>BEA</option><option>CPA</option><option>BDL</option><option>BADR</option><option>CNEP Banque</option><option>Al Baraka</option><option>AGB</option></select>
-    <label>نوع الحساب</label><select id="owner"><option value="individual">فردي</option><option value="corporate">شركة — أدوار واعتماد مزدوج</option></select>
-    <button id="linkBtn">بدء الربط بموافقة البنك</button>
-    <p class="small">لا نطلب كلمة سر بنك أبداً. الموافقة تتم داخل قناة البنك/البريد بـ OTP أو بصمة، وبصلاحيات قابلة للإلغاء.</p>
-  </section>
-
-  <section class="panel"><h2>إضافة بطاقة (اختبار فقط)</h2>
-    <label>نوع البطاقة</label><select id="cardType"><option>CIB</option><option>الذهبية</option><option>Visa</option><option>Mastercard</option><option>بطاقة شركة</option><option>مسبقة الدفع / افتراضية</option></select>
-    <label>رقم بطاقة اختبار</label><input id="pan" value="4242 4242 4242 4242" inputmode="numeric">
-    <button id="addCardBtn">تحقق وإضافة كتوكن تجريبي</button>
-    <p class="small">لا تُدخل بطاقة حقيقية. النموذج يتحقق شكلياً (Luhn) ويحتفظ بآخر 4 أرقام فقط؛ الإنتاج يستلم DPAN من المُصدر/TSP.</p>
-  </section>
-
-  <section class="panel"><h2>آخر العمليات التجريبية</h2><div id="txs"></div></section>
-
-  <section class="panel"><h2>طريق الإطلاق الحقيقي</h2><ul>
-    <li>اتفاقية بنك شريك/مُحصّل + ترخيص GIE Monétique + شهادة تقنية SATIM.</li>
-    <li>اتفاق كل مُصدر لترميز بطاقاته NFC، واتفاق بريد الجزائر للذهبية/CCP.</li>
-    <li>KYC/KYB ومكافحة احتيال وPCI DSS/EMV و3-D Secure حسب الدور.</li>
-    <li>Pilot ببنك واحد، ثم التوسع مؤسسةً مؤسسة.</li></ul>
-    <p class="small">المصدر الرسمي: <a href="https://www.satim.dz/index.php/fr/">satim.dz</a></p>
-  </section>
-</div></div></div>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#f4f6f8;color:#17202a}
+.app{max-width:430px;margin:auto;background:#fff;min-height:100vh;box-shadow:0 0 40px #0001;padding:18px 18px 92px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:46px;height:43px;object-fit:contain}
+.brand b{font-size:21px;color:#d90429}.brand span{display:block;font-size:12px;color:#667085;font-weight:400}
+.zellige{height:56px;margin:16px -18px 0;background:url('assets/zellige-attached.jpg') center/cover;border-block:3px solid #1b2340}
+.badge{background:#fff1f2;color:#b42318;border:1px solid #fecdd3;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.hello{margin:22px 0 4px;color:#667085}.balance{font-size:34px;font-weight:900}.balance small{font-size:16px;color:#667085}
+.accounts{display:flex;gap:8px;margin:14px 0;overflow:auto}.chip{border:1px solid #e4e7ec;background:#fff;border-radius:999px;padding:9px 13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.chip.active{background:#17202a;color:#fff;border-color:#17202a}
+.card{overflow:hidden;border-radius:24px;padding:20px;color:#fff;min-height:178px;cursor:pointer;position:relative;box-shadow:0 16px 34px #0002;margin:10px 0}
+.card>*{position:relative;z-index:1}.card::after{content:'';position:absolute;inset:0;background:url('assets/zellige-attached.jpg') center/360px auto;opacity:.20}
+.card.red{background:linear-gradient(135deg,#f43f4e,#b42318)}.card.gold{background:linear-gradient(135deg,#b7791f,#7a4d00)}.card.navy{background:linear-gradient(135deg,#243b53,#102a43)}
+.card.active{outline:3px solid #17202a;outline-offset:2px}.card .kind{opacity:.85;font-size:13px}.card h2{margin:6px 0 34px;font-size:21px}
+.num{letter-spacing:2px;font-size:17px}.default{position:absolute;top:16px;inset-inline-end:16px;background:#fff;color:#b42318;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:900}
+.pay{width:100%;border:0;background:#d90429;color:#fff;border-radius:18px;padding:17px;font-size:18px;font-weight:900;cursor:pointer;margin-top:14px;box-shadow:0 12px 24px #d9042933}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.quick button{border:1px solid #d7ecec;background:#f2fafa;border-radius:18px;padding:14px 4px;font-weight:800;cursor:pointer;color:#17202a}
+.quick i{display:block;font-style:normal;font-size:22px;margin-bottom:6px}
+.status{background:#fff7f7;border:1px solid #ffe1e3;border-radius:16px;padding:14px;line-height:1.8;min-height:54px}
+h3{margin:24px 0 8px}h3::before{content:'✦ ';color:#12a5a0}.tx{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eef0f3}
+.panel{border:1px solid #e4e7ec;border-radius:20px;padding:16px;margin-top:16px}.panel h3{margin-top:0}
+label{font-size:13px;color:#475467;font-weight:700}select,input{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:13px;margin:6px 0 12px;font-size:15px;background:#fff}
+.secondary{width:100%;border:0;background:#17202a;color:#fff;border-radius:14px;padding:14px;font-weight:900;cursor:pointer}
+.small{font-size:12px;color:#667085;line-height:1.9}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#fff;border-top:1px solid #e4e7ec;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px 14px;text-align:center;font-size:12px;font-weight:800;color:#667085}
+.nav b{color:#d90429}.nav i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}
+</style></head><body><main class="app">
+<header class="top">
+  <div class="brand"><img src="assets/satim-logo.png" alt="SATIM"><div><b>SATIM Pay</b><span>ادفع ببساطة، في كل مكان</span></div></div>
+  <span class="badge">نموذج تجريبي</span>
+</header>
+<div class="zellige" aria-hidden="true"></div>
+<p class="hello">مرحباً بك</p>
+<div class="balance">1,334,500 <small>دج</small></div>
+<div class="small">الرصيد الإجمالي التجريبي · حسابات فردية وشركة</div>
+<div class="accounts"><button class="chip active">كل الحسابات</button><button class="chip">فردي</button><button class="chip">شركة</button><button class="chip">+ ربط حساب</button></div>
+<div id="cards"></div>
+<button class="pay" id="nfcBtn">ادفع الآن بـ NFC</button>
+<div class="quick">
+  <button id="qrBtn"><i>▦</i>QR</button><button id="transferBtn"><i>↗</i>تحويل</button>
+  <button id="billBtn"><i>▤</i>فواتير</button><button id="addBtn"><i>＋</i>بطاقة</button>
+</div>
+<p class="status" id="status">بطاقتك الافتراضية جاهزة. قرّب الهاتف من جهاز الدفع وادفع.</p>
+<h3>آخر العمليات</h3><div id="txs"></div>
+<section class="panel"><h3>ربط حساب جديد</h3>
+<label>المؤسسة</label><select id="inst"><option>بريد الجزائر — CCP / الذهبية</option><option>BNA</option><option>BEA</option><option>CPA</option><option>BDL</option><option>BADR</option><option>CNEP Banque</option><option>Al Baraka</option><option>AGB</option></select>
+<label>نوع الحساب</label><select id="owner"><option value="individual">فردي</option><option value="corporate">شركة — أدوار واعتماد مزدوج</option></select>
+<button class="secondary" id="linkBtn">بدء الربط بموافقة البنك</button>
+<p class="small">لا نطلب كلمة سر بنك أبداً. الموافقة داخل قناة البنك أو البريد، وبصلاحيات قابلة للإلغاء.</p></section>
+<section class="panel" id="addPanel"><h3>إضافة بطاقة اختبار</h3>
+<label>نوع البطاقة</label><select id="cardType"><option>CIB</option><option>الذهبية</option><option>Visa</option><option>Mastercard</option><option>بطاقة شركة</option><option>مسبقة الدفع / افتراضية</option></select>
+<label>رقم بطاقة اختبار</label><input id="pan" value="4242 4242 4242 4242" inputmode="numeric">
+<button class="secondary" id="addCardBtn">إضافة كتوكن تجريبي</button>
+<p class="small">لا تُدخل بطاقة حقيقية. يُحتفظ بآخر 4 أرقام فقط؛ الإنتاج يستلم توكن DPAN من المُصدر.</p></section>
+<p class="small">تصور مفتوح المصدر، وليس منتجاً رسمياً من SATIM ولا ينفذ مدفوعات حقيقية. شعار SATIM علامة لصاحبها ويُستخدم هنا للتصور فقط؛ الإطلاق الحقيقي يحتاج إذناً واتفاقيات البنوك وبريد الجزائر وGIE Monétique وSATIM.</p>
+</main>
+<nav class="nav"><b><i>⌂</i>الرئيسية</b><span><i>▭</i>بطاقاتي</span><span><i>▦</i>ادفع</span><span><i>☰</i>المزيد</span></nav>
 <script>
-const cards=[{label:"CIB — BNA",kind:"فردية",last4:"4242",cls:""},{label:"الذهبية — بريد الجزائر",kind:"CCP",last4:"7788",cls:"gold"},{label:"Mastercard",kind:"شركة",last4:"1005",cls:"dark"}];
+const cards=[{label:"CIB — BNA",kind:"بطاقة فردية",last4:"4242",cls:"red"},{label:"الذهبية — بريد الجزائر",kind:"حساب CCP",last4:"7788",cls:"gold"},{label:"Mastercard",kind:"بطاقة شركة",last4:"1005",cls:"navy"}];
 let selected=0;const $=id=>document.getElementById(id);
-function renderCards(){$("cards").innerHTML=cards.map((c,i)=>`<div class="card ${c.cls} ${i===selected?"active":""}" onclick="selectCard(${i})"><b>${c.label}</b> · ${c.kind}<div class="num">•••• •••• •••• ${c.last4}</div></div>`).join("")}
-window.selectCard=i=>{selected=i;renderCards();$("status").textContent="البطاقة الافتراضية: "+cards[i].label};
+function renderCards(){$("cards").innerHTML=cards.map((c,i)=>`<article class="card ${c.cls} ${i===selected?"active":""}" onclick="selectCard(${i})">${i===selected?'<span class="default">الافتراضية</span>':''}<div class="kind">${c.kind}</div><h2>${c.label}</h2><div class="num">•••• •••• •••• ${c.last4}</div></article>`).join("")}
+window.selectCard=i=>{selected=i;renderCards();$("status").textContent="أصبحت "+cards[i].label+" بطاقتك الافتراضية للدفع."};
 const txs=[["سوبر ماركت — NFC","-2,450 دج"],["تحويل وارد — Switch Mobile","+50,000 دج"],["فاتورة كهرباء — أونلاين","-3,180 دج"]];
 function renderTxs(){$("txs").innerHTML=txs.map(t=>`<div class="tx"><span>${t[0]}</span><b>${t[1]}</b></div>`).join("")}
-$("nfcBtn").onclick=()=>{const s=$("status");s.textContent="قرّب الهاتف من TPE… أكّد بالبصمة…";setTimeout(()=>{s.textContent="✅ عملية NFC تجريبية ناجحة بـ "+cards[selected].label+" — في الإنتاج التوكن والـ cryptogram من المُصدر فقط.";txs.unshift(["دفع NFC تجريبي","-1,500 دج"]);renderTxs()},900)};
-$("qrBtn").onclick=()=>{$("qrBox").hidden=!$("qrBox").hidden;$("status").textContent="QR تجريبي جاهز للمسح."};
-$("transferBtn").onclick=()=>$("status").textContent="تحويل فوري تجريبي: اختر مستفيداً برقم هاتف/حساب مرتبط ووافق بالبصمة.";
-$("billBtn").onclick=()=>$("status").textContent="فواتير تجريبية: كهرباء، ماء، إنترنت، هاتف — تُدفع CIB/ذهبية بـ3-D Secure.";
-$("linkBtn").onclick=()=>$("status").textContent="طلب ربط "+$("inst").value+" ("+($("owner").value==="corporate"?"شركة: Admin/Maker/Checker واعتماد مزدوج":"فردي")+") — بانتظار موافقتك داخل قناة المؤسسة. لم يُطلب أي سر بنكي.";
+$("nfcBtn").onclick=()=>{const s=$("status");s.textContent="قرّب الهاتف من جهاز الدفع… أكّد بالبصمة…";setTimeout(()=>{s.textContent="تم الدفع تجريبياً بـ "+cards[selected].label+". في الإنتاج التوكن من المُصدر فقط.";txs.unshift(["دفع NFC تجريبي","-1,500 دج"]);renderTxs()},900)};
+$("qrBtn").onclick=()=>$("status").textContent="امسح QR التاجر أو اعرض رمزك — تجريبياً، والإنتاج عبر Switch Mobile بموافقة المؤسسة.";
+$("transferBtn").onclick=()=>$("status").textContent="حوّل برقم الهاتف أو الحساب المرتبط، ثم أكّد بالبصمة.";
+$("billBtn").onclick=()=>$("status").textContent="ادفع الكهرباء والماء والإنترنت والهاتف بـ CIB أو الذهبية مع 3-D Secure.";
+$("addBtn").onclick=()=>$("addPanel").scrollIntoView({behavior:"smooth"});
+$("linkBtn").onclick=()=>$("status").textContent="طلب ربط "+$("inst").value+" بانتظار موافقتك داخل قناة المؤسسة. لم يُطلب أي سر بنكي.";
 function luhn(d){let s=0,a=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(a){n*=2;if(n>9)n-=9}s+=n;a=!a}return d.length>=12&&s%10===0}
-$("addCardBtn").onclick=()=>{const d=$("pan").value.replace(/\D/g,"");if(!luhn(d)){$("status").textContent="❌ رقم اختبار غير صالح شكلياً.";return}cards.push({label:$("cardType").value,kind:"توكن تجريبي",last4:d.slice(-4),cls:"dark"});selected=cards.length-1;renderCards();$("status").textContent="✅ أُضيفت كتوكن تجريبي •••• "+d.slice(-4)+" — لم يُحفظ الرقم الكامل."};
-$("qr").innerHTML=Array.from({length:100},(_,i)=>`<i class="${(i*37+i*i)%3?"on":""}"></i>`).join("");
+$("addCardBtn").onclick=()=>{const d=$("pan").value.replace(/\D/g,"");if(!luhn(d)){$("status").textContent="رقم الاختبار غير صالح شكلياً.";return}cards.push({label:$("cardType").value,kind:"توكن تجريبي",last4:d.slice(-4),cls:"navy"});selected=cards.length-1;renderCards();window.scrollTo({top:0,behavior:"smooth"});$("status").textContent="أُضيفت البطاقة كتوكن تجريبي •••• "+d.slice(-4)+". لم يُحفظ الرقم الكامل."};
 renderCards();renderTxs();
 </script></body></html>
