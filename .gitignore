@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.log
+.DS_Store
+dist/
+build/
+coverage/
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist

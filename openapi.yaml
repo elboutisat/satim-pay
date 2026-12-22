@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: SATIM Pay API (prototype)
+  version: 0.1.0
+  description: Mock contract only. No real payments. Not affiliated with SATIM.
+paths:
+  /health:
+    get: { summary: Health, responses: { "200": { description: OK } } }
+  /v1/institutions:
+    get: { summary: Supported institutions, responses: { "200": { description: OK } } }
+  /v1/accounts:
+    get: { summary: Linked demo accounts, responses: { "200": { description: OK } } }
+  /v1/account-links:
+    post:
+      summary: Start consent-based account linking at the bank/postal channel
+      responses: { "201": { description: Awaiting bank consent } }
+  /v1/cards/tokenize-preview:
+    post:
+      summary: Format-check a test card and return masked metadata only (no PAN storage)
+      responses: { "201": { description: Pending issuer verification } }
+  /v1/payments:
+    post:
+      summary: Create a mock payment intent (nfc, qr, online, transfer)
+      responses: { "201": { description: Authorized in mock mode } }
+  /v1/nfc/sessions:
+    post:
+      summary: Create an NFC simulator session from an issuer device token
+      responses: { "201": { description: Session created } }
