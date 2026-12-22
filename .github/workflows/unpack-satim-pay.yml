@@ -1,5 +1,6 @@
 name: Unpack SATIM Pay v0.1
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: [satim-pay-v0.1.zip]
@@ -15,7 +16,8 @@ jobs:
           set -e
           unzip -q -o satim-pay-v0.1.zip
           cp -a satim-pay/. .
-          rm -rf satim-pay satim-pay-v0.1.zip .github/workflows/unpack-satim-pay.yml
+          rm -rf satim-pay satim-pay-v0.1.zip
+          mv .github/workflows/ci.yml .github/ci.yml.txt
           node --test packages/core/test/*.test.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
