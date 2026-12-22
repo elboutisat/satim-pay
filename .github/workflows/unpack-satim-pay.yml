@@ -16,11 +16,10 @@ jobs:
           set -e
           unzip -q -o satim-pay-v0.1.zip
           cp -a satim-pay/. .
-          rm -rf satim-pay satim-pay-v0.1.zip
-          mv .github/workflows/ci.yml .github/ci.yml.txt
+          rm -rf satim-pay satim-pay-v0.1.zip .github/ci.yml.txt
           node --test packages/core/test/*.test.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "feat: SATIM Pay open-source wallet prototype v0.1"
+          git commit -m "design: SATIM identity, mada Pay-style home, Algerian zellige touch"
           git push
