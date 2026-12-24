@@ -1,28 +1,412 @@
 openapi: 3.0.3
 info:
   title: SATIM Pay API (prototype)
-  version: 0.1.0
-  description: Mock contract only. No real payments. Not affiliated with SATIM.
+  version: 0.2.0-alpha
+  description: >
+    Mock contract only. No real payments. Not affiliated with SATIM.
+    Never transmit or store full PAN, CVV/CVV2, PIN, OTP, or banking passwords.
 paths:
   /health:
-    get: { summary: Health, responses: { "200": { description: OK } } }
+    get:
+      summary: Health
+      responses:
+        "200":
+          description: OK
   /v1/institutions:
-    get: { summary: Supported institutions, responses: { "200": { description: OK } } }
+    get:
+      summary: Supported institutions
+      responses:
+        "200":
+          description: OK
   /v1/accounts:
-    get: { summary: Linked demo accounts, responses: { "200": { description: OK } } }
+    get:
+      summary: Linked demo accounts
+      responses:
+        "200":
+          description: OK
   /v1/account-links:
     post:
       summary: Start consent-based account linking at the bank/postal channel
-      responses: { "201": { description: Awaiting bank consent } }
+      responses:
+        "201":
+          description: Awaiting bank consent
   /v1/cards/tokenize-preview:
     post:
       summary: Format-check a test card and return masked metadata only (no PAN storage)
-      responses: { "201": { description: Pending issuer verification } }
+      responses:
+        "201":
+          description: Pending issuer verification
+        "400":
+          description: Invalid card format or forbidden CVV/PIN field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /v1/payments:
     post:
       summary: Create a mock payment intent (nfc, qr, online, transfer)
-      responses: { "201": { description: Authorized in mock mode } }
+      responses:
+        "201":
+          description: Authorized in mock mode
   /v1/nfc/sessions:
     post:
       summary: Create an NFC simulator session from an issuer device token
-      responses: { "201": { description: Session created } }
+      responses:
+        "201":
+          description: Session created
+  /v1/qr/payment-intents:
+    post:
+      summary: Create a mock QR payment intent with expiry and idempotency key handling
+      description: >
+        Creates a mock QR payment intent in `created` status with an explicit TTL (`expiresAt`).
+        Requires an `Idempotency-Key` header. Replaying the same key with the exact same payload
+        returns the existing intent (`200 OK`, `Idempotency-Replayed: true`); reusing the key with
+        a different payload fails with `409 Conflict`. Rejects full PAN, CVV, PIN, OTP, or password fields.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique client-generated key (1-128 safe ASCII characters, no whitespace)
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9._:-]{1,128}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQrPaymentIntentRequest"
+      responses:
+        "201":
+          description: Mock QR payment intent created
+          headers:
+            Idempotency-Key:
+              schema:
+                type: string
+            Idempotency-Replayed:
+              schema:
+                type: string
+                enum: ["false"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrPaymentIntentResponse"
+        "200":
+          description: Idempotent replay of an existing mock QR payment intent
+          headers:
+            Idempotency-Key:
+              schema:
+                type: string
+            Idempotency-Replayed:
+              schema:
+                type: string
+                enum: ["true"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrPaymentIntentResponse"
+        "400":
+          description: Invalid request payload, missing/invalid Idempotency-Key, or forbidden sensitive card data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Idempotency-Key reused with a different payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      summary: List mock QR payment intents (resolving elapsed expiries lazily)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Optional status filter
+          schema:
+            $ref: "#/components/schemas/QrPaymentIntentStatus"
+      responses:
+        "200":
+          description: List of mock QR payment intents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [intents, mode, disclaimer]
+                properties:
+                  intents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/QrPaymentIntent"
+                  mode:
+                    type: string
+                    enum: [mock]
+                  disclaimer:
+                    type: string
+        "400":
+          description: Invalid status query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/qr/payment-intents/{id}:
+    get:
+      summary: Fetch a mock QR payment intent by ID (resolving expiry lazily)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mock QR payment intent found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrPaymentIntent"
+        "404":
+          description: Payment intent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/qr/payment-intents/{id}/transitions:
+    post:
+      summary: Apply a safe, expiry-aware status transition to a mock QR payment intent
+      description: >
+        Transitions a QR payment intent according to the state machine:
+        `created -> awaiting_user_auth | cancelled | expired`,
+        `awaiting_user_auth -> authorized | declined | cancelled | expired`,
+        `authorized -> captured | voided`,
+        `captured -> settled | refunded`.
+        Terminal states (`declined`, `cancelled`, `expired`, `voided`, `refunded`, `settled`) accept no further transitions.
+        Expired intents automatically refuse non-expiry transitions with `409 INTENT_EXPIRED`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional per-intent idempotency key for safe transition retries
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9._:-]{1,128}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionQrPaymentIntentRequest"
+      responses:
+        "200":
+          description: Transition applied (or replayed idempotently)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrPaymentIntentResponse"
+        "400":
+          description: Invalid payload, unknown status, or forbidden sensitive card data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Payment intent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Illegal transition, intent expired, not expired yet, expectedStatus conflict, or idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    QrPaymentIntentStatus:
+      type: string
+      enum:
+        - created
+        - awaiting_user_auth
+        - authorized
+        - captured
+        - settled
+        - refunded
+        - declined
+        - cancelled
+        - expired
+        - voided
+    CreateQrPaymentIntentRequest:
+      type: object
+      required: [amountDzd, sourceRef]
+      additionalProperties: false
+      properties:
+        amountDzd:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 100000000
+          description: Payment amount in Algerian Dinars (DZD), up to 2 decimal places
+          example: 2450
+        sourceRef:
+          type: string
+          pattern: "^(tok|acc)_[A-Za-z0-9_-]{3,64}$"
+          description: Safe tokenized card reference (`tok_...`) or linked account reference (`acc_...`). Full PAN is strictly forbidden.
+          example: tok_mock_4242_visa
+        merchant:
+          type: string
+          minLength: 1
+          maxLength: 120
+          default: تاجر تجريبي
+          example: سوبر ماركت الجزائر
+        merchantId:
+          type: string
+          pattern: "^[A-Za-z0-9._-]{3,64}$"
+          default: mrc_mock_default
+          example: mrc_algiers_01
+        qrType:
+          type: string
+          enum: [dynamic, static]
+          default: dynamic
+        ttlSeconds:
+          type: integer
+          minimum: 10
+          maximum: 3600
+          default: 300
+    TransitionQrPaymentIntentRequest:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          $ref: "#/components/schemas/QrPaymentIntentStatus"
+        expectedStatus:
+          description: Optional optimistic concurrency guard; transition fails with 409 STATE_CONFLICT if current status differs.
+          allOf:
+            - $ref: "#/components/schemas/QrPaymentIntentStatus"
+        reason:
+          type: string
+          maxLength: 160
+          description: Optional short reason recorded in the transition history
+    QrIntentTransitionEntry:
+      type: object
+      required: [from, to, at]
+      properties:
+        from:
+          type: string
+          nullable: true
+          enum:
+            - created
+            - awaiting_user_auth
+            - authorized
+            - captured
+            - settled
+            - refunded
+            - declined
+            - cancelled
+            - expired
+            - voided
+            - null
+        to:
+          $ref: "#/components/schemas/QrPaymentIntentStatus"
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+    QrPaymentIntent:
+      type: object
+      required:
+        - id
+        - method
+        - qrType
+        - qrPayload
+        - amountDzd
+        - currency
+        - sourceRef
+        - merchant
+        - merchantId
+        - status
+        - requiresUserAuth
+        - ttlSeconds
+        - createdAt
+        - updatedAt
+        - expiresAt
+        - idempotencyKey
+        - mode
+        - demo
+        - history
+      properties:
+        id:
+          type: string
+          example: qri_9f8c7b6a5d4e3f21
+        method:
+          type: string
+          enum: [qr]
+        qrType:
+          type: string
+          enum: [dynamic, static]
+        qrPayload:
+          type: string
+          description: Mock QR descriptor string only (not an EMVCo/Switch Mobile production payload)
+        amountDzd:
+          type: number
+        currency:
+          type: string
+          enum: [DZD]
+        sourceRef:
+          type: string
+        merchant:
+          type: string
+        merchantId:
+          type: string
+        status:
+          $ref: "#/components/schemas/QrPaymentIntentStatus"
+        requiresUserAuth:
+          type: boolean
+        ttlSeconds:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        idempotencyKey:
+          type: string
+          nullable: true
+        mode:
+          type: string
+          enum: [mock]
+        demo:
+          type: boolean
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/QrIntentTransitionEntry"
+    QrPaymentIntentResponse:
+      allOf:
+        - $ref: "#/components/schemas/QrPaymentIntent"
+        - type: object
+          required: [idempotentReplay]
+          properties:
+            idempotentReplay:
+              type: boolean
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          example: IDEMPOTENCY_CONFLICT
