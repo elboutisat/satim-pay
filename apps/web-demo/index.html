@@ -28,6 +28,13 @@ label{font-size:13px;color:#475467;font-weight:700}select,input{width:100%;paddi
 .secondary{width:100%;border:0;background:#17202a;color:#fff;border-radius:14px;padding:14px;font-weight:900;cursor:pointer}
 .small{font-size:12px;color:#667085;line-height:1.9}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#fff;border-top:1px solid #e4e7ec;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px 14px;text-align:center;font-size:12px;font-weight:800;color:#667085}
 .nav b{color:#d90429}.nav i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}
+.qrbox{display:none}.qrbox.open{display:block}
+.qrpattern{width:210px;height:210px;margin:14px auto;display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(21,1fr);border:10px solid #fff;outline:1px solid #e4e7ec;background:#fff}
+.qrpattern i{background:#fff}.qrpattern i.on{background:#17202a}
+.qrmeta{font-family:ui-monospace,monospace;font-size:11px;direction:ltr;text-align:left;background:#f8f9fb;border:1px solid #eef0f3;border-radius:12px;padding:10px;word-break:break-all;line-height:1.7}
+.steps{display:flex;gap:6px;margin:12px 0}.steps span{flex:1;text-align:center;font-size:11px;font-weight:800;padding:8px 2px;border-radius:999px;background:#eef0f3;color:#667085}.steps span.done{background:#12a5a0;color:#fff}.steps span.now{background:#d90429;color:#fff}
+.qractions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qractions button{border:0;border-radius:13px;padding:13px;font-weight:900;cursor:pointer;background:#17202a;color:#fff}.qractions button:disabled{opacity:.35;cursor:not-allowed}.qractions .ghost{background:#fff;color:#b42318;border:1px solid #fecdd3}
+.count{font-size:26px;font-weight:900;text-align:center;color:#b42318}
 </style></head><body><main class="app">
 <header class="top">
   <div class="brand"><img src="assets/satim-logo.png" alt="SATIM"><div><b>SATIM Pay</b><span>ادفع ببساطة، في كل مكان</span></div></div>
@@ -46,6 +53,25 @@ label{font-size:13px;color:#475467;font-weight:700}select,input{width:100%;paddi
 </div>
 <p class="status" id="status">بطاقتك الافتراضية جاهزة. قرّب الهاتف من جهاز الدفع وادفع.</p>
 <h3>آخر العمليات</h3><div id="txs"></div>
+
+<section class="panel qrbox" id="qrPanel"><h3>دفع QR — نية دفع تجريبية</h3>
+<p class="small">محاكاة داخلية معلنة: تعمل دون API ودون مدفوعات حقيقية، وتطابق دورة حياة v0.2 (إنشاء، انتهاء، منع تكرار). النمط البصري توضيحي وليس رمز QR قابلاً للمسح.</p>
+<label>المبلغ (دج)</label><input id="qrAmount" type="number" min="1" step="1" value="2500" inputmode="numeric">
+<button class="secondary" id="qrCreate">إنشاء نية دفع QR</button>
+<div id="qrLive" hidden>
+<div class="qrpattern" id="qrPattern" aria-label="نمط QR توضيحي غير قابل للمسح"></div>
+<div class="count" id="qrCount">02:00</div>
+<div class="steps" id="qrSteps"><span>أُنشئت</span><span>مُسحت</span><span>فُوّضت</span><span>حُصّلت</span></div>
+<p class="status" id="qrStatus"></p>
+<div class="qrmeta" id="qrMeta"></div>
+<div class="qractions" style="margin-top:10px">
+<button id="qrScan">محاكاة مسح التاجر</button>
+<button id="qrAuth" disabled>تفويض</button>
+<button id="qrCapture" disabled>تحصيل</button>
+<button id="qrCancel" class="ghost">إلغاء النية</button>
+</div>
+<button class="secondary" id="qrExpire" style="margin-top:8px;background:#fff;color:#475467;border:1px solid #d0d5dd">تسريع الانتهاء (للتجربة)</button>
+</div></section>
 <section class="panel"><h3>ربط حساب جديد</h3>
 <label>المؤسسة</label><select id="inst"><option>بريد الجزائر — CCP / الذهبية</option><option>BNA</option><option>BEA</option><option>CPA</option><option>BDL</option><option>BADR</option><option>CNEP Banque</option><option>Al Baraka</option><option>AGB</option></select>
 <label>نوع الحساب</label><select id="owner"><option value="individual">فردي</option><option value="corporate">شركة — أدوار واعتماد مزدوج</option></select>
@@ -67,7 +93,50 @@ window.selectCard=i=>{selected=i;renderCards();$("status").textContent="أصبح
 const txs=[["سوبر ماركت — NFC","-2,450 دج"],["تحويل وارد — Switch Mobile","+50,000 دج"],["فاتورة كهرباء — أونلاين","-3,180 دج"]];
 function renderTxs(){$("txs").innerHTML=txs.map(t=>`<div class="tx"><span>${t[0]}</span><b>${t[1]}</b></div>`).join("")}
 $("nfcBtn").onclick=()=>{const s=$("status");s.textContent="قرّب الهاتف من جهاز الدفع… أكّد بالبصمة…";setTimeout(()=>{s.textContent="تم الدفع تجريبياً بـ "+cards[selected].label+". في الإنتاج التوكن من المُصدر فقط.";txs.unshift(["دفع NFC تجريبي","-1,500 دج"]);renderTxs()},900)};
-$("qrBtn").onclick=()=>$("status").textContent="امسح QR التاجر أو اعرض رمزك — تجريبياً، والإنتاج عبر Switch Mobile بموافقة المؤسسة.";
+
+// QR payment intent demo (local simulation of the v0.2 lifecycle; no API, no real payment)
+let intent=null,qrTimer=null;
+const qrStates=["created","scanned","authorized","captured"];
+function qrRender(){
+  const steps=[...$("qrSteps").children];
+  steps.forEach((el,i)=>{el.className="";if(intent&&qrStates.indexOf(intent.state)>i)el.className="done";else if(intent&&qrStates.indexOf(intent.state)===i)el.className="now"});
+  $("qrScan").disabled=!intent||intent.state!=="created";
+  $("qrAuth").disabled=!intent||intent.state!=="scanned";
+  $("qrCapture").disabled=!intent||intent.state!=="authorized";
+  $("qrCancel").disabled=!intent||["captured","cancelled","expired"].includes(intent.state);
+  $("qrExpire").disabled=!intent||["captured","cancelled","expired"].includes(intent.state);
+  if(intent)$("qrMeta").textContent=JSON.stringify({intent_id:intent.id,amount_dzd:intent.amount,currency:"DZD",state:intent.state,idempotency_key:intent.key,expires_at:new Date(intent.expiresAt).toISOString(),payload:intent.payload},null,1);
+}
+function qrPattern(seed){
+  let h=2166136261;for(const c of seed){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+  const rnd=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296};
+  let html="";for(let y=0;y<21;y++)for(let x=0;x<21;x++){
+    const finder=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+    let on;if(finder){const lx=x>13?x-14:x,ly=y>13?y-14:y;on=lx===0||lx===6||ly===0||ly===6||(lx>=2&&lx<=4&&ly>=2&&ly<=4)}else on=rnd()>.52;
+    html+=`<i class="${on?"on":""}"></i>`}
+  $("qrPattern").innerHTML=html;
+}
+function qrTick(){
+  if(!intent)return;const left=Math.max(0,Math.round((intent.expiresAt-Date.now())/1000));
+  $("qrCount").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+  if(left===0&&!["captured","cancelled","expired"].includes(intent.state)){intent.state="expired";$("qrStatus").textContent="انتهت نية الدفع. أنشئ نية جديدة بمفتاح منع تكرار جديد.";clearInterval(qrTimer);qrRender()}
+}
+$("qrBtn").onclick=()=>{$("qrPanel").classList.add("open");$("qrPanel").scrollIntoView({behavior:"smooth"})};
+$("qrCreate").onclick=()=>{
+  const amount=Math.round(+$("qrAmount").value);
+  if(!amount||amount<1){$("qrStatus").textContent="أدخل مبلغاً صحيحاً بالدينار.";$("qrLive").hidden=false;return}
+  const id="pi_demo_"+Math.random().toString(36).slice(2,10);
+  intent={id,amount,state:"created",key:"idem_"+Math.random().toString(36).slice(2,12),expiresAt:Date.now()+120000,payload:"satimpay://pay?intent="+id+"&amount="+amount+"&currency=DZD"};
+  $("qrLive").hidden=false;qrPattern(intent.payload);
+  $("qrStatus").textContent="أُنشئت نية دفع تجريبية بـ "+amount.toLocaleString("fr-DZ")+" دج. اعرض النمط على التاجر أو حاكِ المسح.";
+  clearInterval(qrTimer);qrTick();qrTimer=setInterval(qrTick,500);qrRender();
+};
+$("qrScan").onclick=()=>{intent.state="scanned";$("qrStatus").textContent="مسح التاجر النية. بانتظار تفويضك.";qrRender()};
+$("qrAuth").onclick=()=>{intent.state="authorized";$("qrStatus").textContent="فُوّض المبلغ تجريبياً. بانتظار التحصيل.";qrRender()};
+$("qrCapture").onclick=()=>{intent.state="captured";clearInterval(qrTimer);$("qrCount").textContent="✓";$("qrStatus").textContent="حُصّلت نية الدفع تجريبياً. لا مال حقيقي تحرك.";txs.unshift(["دفع QR تجريبي","-"+intent.amount.toLocaleString("fr-DZ")+" دج"]);renderTxs();qrRender()};
+$("qrCancel").onclick=()=>{intent.state="cancelled";clearInterval(qrTimer);$("qrStatus").textContent="أُلغيت نية الدفع، ولن تُحصّل.";qrRender()};
+$("qrExpire").onclick=()=>{intent.expiresAt=Date.now();qrTick()};
+
 $("transferBtn").onclick=()=>$("status").textContent="حوّل برقم الهاتف أو الحساب المرتبط، ثم أكّد بالبصمة.";
 $("billBtn").onclick=()=>$("status").textContent="ادفع الكهرباء والماء والإنترنت والهاتف بـ CIB أو الذهبية مع 3-D Secure.";
 $("addBtn").onclick=()=>$("addPanel").scrollIntoView({behavior:"smooth"});
